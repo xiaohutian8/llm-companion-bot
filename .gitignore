@@ -1,0 +1,11 @@
+# AstrBot 本体和运行数据（含平台账号、API Key、聊天记录），不要提交
+astrbot/
+cache/
+data/
+*.db
+*.db-*
+*.log
+.env
+cmd_config.json
+__pycache__/
+.venv/
