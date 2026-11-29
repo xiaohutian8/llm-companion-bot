@@ -1,0 +1,6 @@
+name: file_reader
+display_name: 读文件
+desc: 主人发来的 PDF/Word/PPT/Excel/txt 自动转成文字交给模型；长文档分页，模型用 read_file 工具按需翻页
+version: 0.1.0
+author: Junyi Shi
+repo: ""

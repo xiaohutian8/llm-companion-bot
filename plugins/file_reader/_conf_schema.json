@@ -1,0 +1,7 @@
+{
+  "owner_id": {
+    "description": "只打开这个用户发来的文件，其他人发的只记文件名",
+    "type": "string",
+    "default": ""
+  }
+}
