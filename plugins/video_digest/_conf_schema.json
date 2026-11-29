@@ -1,0 +1,7 @@
+{
+  "ffmpeg_dir": {
+    "description": "ffmpeg/ffprobe 所在文件夹；留空则用 PATH 里的",
+    "type": "string",
+    "default": ""
+  }
+}
