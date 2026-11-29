@@ -1,0 +1,27 @@
+{
+  "owner_id": {
+    "description": "主人的用户 ID（机器人只主动找这个人聊天）",
+    "type": "string",
+    "default": ""
+  },
+  "bot_names": {
+    "description": "机器人的名字/昵称，逗号分隔；群里有人提到就算点名",
+    "type": "string",
+    "default": "小鲸"
+  },
+  "timezone": {
+    "description": "时区，决定作息和日记日期",
+    "type": "string",
+    "default": "Asia/Shanghai"
+  },
+  "sleep_at": {
+    "description": "几点“睡觉”（这段时间不主动发消息，只响应自己定的闹钟），HH:MM",
+    "type": "string",
+    "default": "03:00"
+  },
+  "wake_at": {
+    "description": "几点“起床”，HH:MM",
+    "type": "string",
+    "default": "11:00"
+  }
+}
