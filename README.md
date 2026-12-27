@@ -1,6 +1,6 @@
 # AstrBot 陪伴机器人 · 私聊提醒、文档阅读和视频摘要
 
-[English](README.en.md)　·　[下载三个插件](https://github.com/xiaohutian8/llm-companion-bot/archive/refs/heads/main.zip)　·　[安装到 AstrBot](#运行)　·　[数据与边界](#数据与边界)
+[English](README.en.md)　·　[下载源码](https://github.com/xiaohutian8/llm-companion-bot/archive/refs/heads/main.zip)　·　[安装包](#安装包)　·　[数据与边界](#数据与边界)
 
 **“25 分钟后提醒我取快递。”如果中途重启机器人，这件事还记得吗？**
 
@@ -33,11 +33,37 @@ Three AstrBot plugins for private reminders, proactive check-ins, document Q&A a
 | 发两份都叫「笔记.docx」的文件 | 内容不同就分配不同编号。使用 `read_file` 时遇到重名会先列出候选 |
 | 这个视频演示了哪几步？ | 由 `watch_video` 在后台抽帧处理，答复会标明抽帧数量和是否使用了语音转写 |
 
+## 安装包
+
+从表格下载需要的 ZIP。在 AstrBot 里选择[从文件安装](https://docs.astrbot.app/use/plugin.html)，先上传核心包，再按需添加其他两个。下面三个文件都经过 AstrBot 4.29.4 的解包与注册检查。
+
+| 顺序 | 直接下载 | 用途 |
+| --- | --- | --- |
+| 先安装 | [companion_core.zip](https://github.com/xiaohutian8/llm-companion-bot/raw/refs/heads/main/downloads/companion_core.zip) | 私聊提醒、日记与问候，也提供共用代码 |
+| 可选 | [file_reader.zip](https://github.com/xiaohutian8/llm-companion-bot/raw/refs/heads/main/downloads/file_reader.zip) | PDF、Office 和文本阅读，支持同名文件选择 |
+| 可选 | [video_digest.zip](https://github.com/xiaohutian8/llm-companion-bot/raw/refs/heads/main/downloads/video_digest.zip) | 视频抽帧摘要，另需 FFmpeg 和 ffprobe |
+
+安装后按下方第 3～5 步配置。只用提醒时，装核心包即可。**仓库首页的 Code → Download ZIP 是三套插件的源码合集，不能整体导入。**
+
+<details>
+<summary>从源码重新打包或检查这些 ZIP</summary>
+
+解压[项目源码](https://github.com/xiaohutian8/llm-companion-bot/archive/refs/heads/main.zip)，在根目录用 Python 3.12+ 运行下方命令。打包脚本只使用标准库，按文件清单生成三个独立 ZIP，保存在 `dist/` 中。
+
+```sh
+python package_plugins.py
+python -m unittest tests.test_package
+```
+
+测试会逐个比对项目中提供下载的文件与本机打包内容。更新插件源码后，重新构建并将对应的 ZIP 从 `dist/` 复制到 `downloads/`，再运行测试。
+
+</details>
+
 ## 运行
 
 使用 Python 3.12 或更高版本。在独立环境按 [AstrBot 安装说明](https://docs.astrbot.app/) 部署框架。插件使用了 4.29.4 的会话锁，升级框架后建议先在测试实例验证。
 
-1. 将 [plugins](plugins) 下的 `companion_core`、`file_reader`、`video_digest` 三个文件夹一起复制到 AstrBot 的 `data/plugins/`，保留目录名称。后两个插件会导入 [common.py](plugins/companion_core/common.py)，可以不启用主动问候。
+1. 如果选择手动安装，将 [plugins](plugins) 下的 `companion_core`、`file_reader`、`video_digest` 三个文件夹一起复制到 AstrBot 的 `data/plugins/`，保留目录名称。后两个插件会导入 [common.py](plugins/companion_core/common.py)，可以不启用主动问候。
 2. 在运行 AstrBot 的 Python 环境中，进入本仓库根目录执行下方命令。使用视频功能时还需安装 FFmpeg 和 ffprobe，确保两者在 PATH 中，或在插件里填写 `ffmpeg_dir`。
 
    ```sh
@@ -45,7 +71,7 @@ Three AstrBot plugins for private reminders, proactive check-ins, document Q&A a
    ```
 
 3. 在 AstrBot 本机后台添加 **DeepSeek**，填写自己的 API Key。服务地址使用 `https://api.deepseek.com/v1`，模型建议选 `deepseek-flash`。把当前会话和默认模型都设为 DeepSeek，不配置其他云端候选。密钥无需写入本仓库。
-4. 在三个插件配置中填写相同的 `owner_id` 和 `owner_platform_id`。前者是主人在平台上的用户 ID，后者是 AstrBot 中的平台实例 ID。比如私聊标识为 `demo:FriendMessage:abc` 时，实例 ID 为 `demo`。请从实际平台核对用户 ID，不能用昵称代替。
+4. 在所有已安装的插件配置中填写相同的 `owner_id` 和 `owner_platform_id`。前者是主人在平台上的用户 ID，后者是 AstrBot 中的平台实例 ID。比如私聊标识为 `demo:FriendMessage:abc` 时，实例 ID 为 `demo`。请从实际平台核对用户 ID，不能用昵称代替。
 5. 重载插件并由主人发来一条私聊，完成绑定。可将 [示例人设](persona.example.md) 复制到 `data/plugin_data/companion_core/persona.md`，用于问候和视频回复。常规聊天的人格在 AstrBot 后台设置。
 
 > **升级提示**　旧版的 `state.json`、`diary.md`、文件索引和视频记录没有可靠的会话归属。新版本保留原文件，不自动导入。升级前请备份本机数据并记下待办，升级后在主人私聊重新设置。缺少任一身份字段时，私人功能保持关闭。
@@ -89,7 +115,7 @@ python -m unittest discover -v
 
 测试使用临时目录、虚构账号和本地模型替身，不需要真实密钥或聊天账号。覆盖跨平台同名用户、重启、跨午夜作息、到点提醒、文件重名、视频重复提交和任务取消。安装 FFmpeg 与 ffprobe 时，还会在本机生成纯色静音视频测试抽帧、音轨与清理。
 
-如果测试环境已经安装 AstrBot 4.29.4，可再执行 `python -m tests.check_sdk`。它会使用临时运行目录和真实的框架装饰器，检查三个插件能否注册，并验证私聊身份、提醒管理、文档翻页和后台任务退出。它不会连接聊天平台或调用真实模型。
+如果测试环境已经安装 AstrBot 4.29.4，可再执行 `python -m tests.check_sdk`。它会在临时目录中生成三个 ZIP，用框架的解包器和元数据检查逐个读取，再检查三个插件能否注册，并验证私聊身份、提醒管理、文档翻页和后台任务退出。它不会连接聊天平台或调用真实模型。
 
 ## 相关项目
 

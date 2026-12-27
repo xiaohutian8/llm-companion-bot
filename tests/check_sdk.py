@@ -6,34 +6,41 @@ import importlib
 import logging
 import os
 import pathlib
-import shutil
 import sys
 import tempfile
 import types
 
+from package_plugins import build
+
 
 def main():
-    source = pathlib.Path(__file__).resolve().parents[1] / "plugins"
     os.environ.update(DEEPSEEK_API_KEY="", FEISHU_APP_ID="", FEISHU_APP_SECRET="")
     with tempfile.TemporaryDirectory() as home, contextlib.chdir(home):
-        verify(source, home)
+        verify(home)
 
 
-def verify(source, home):
+def verify(home):
     root = pathlib.Path(home)
     os.environ["ASTRBOT_ROOT"] = home
     sys.path.insert(0, home)
-    for plugin in ["companion_core", "file_reader", "video_digest"]:
-        where = root / "data" / "plugins" / plugin
-        where.mkdir(parents=True)
-        for f in (source / plugin).iterdir():
-            if f.is_file() and f.suffix in {".py", ".yaml", ".json"}:
-                shutil.copy2(f, where / f.name)
+    plugins = root / "data" / "plugins"
+    plugins.mkdir(parents=True)
     (root / "data" / "__init__.py").touch()
-    (root / "data" / "plugins" / "__init__.py").touch()
+    (plugins / "__init__.py").touch()
     import astrbot.api.message_components as Comp
     from astrbot.core.platform.message_session import MessageSession
     from astrbot.core.star import star_map
+    from astrbot.core.star.star_manager import PluginManager
+    from astrbot.core.star.updater import _PluginUpdater
+
+    updater = _PluginUpdater()
+    for path in build(root / "dist"):
+        destination = plugins / path.stem
+        updater._extract_plugin_archive(str(path), str(destination))
+        assert PluginManager._get_plugin_dir_name_from_metadata(str(destination)) == path.stem
+        assert (destination / "_conf_schema.json").is_file()
+        assert (destination / "requirements.txt").is_file()
+        print("SDK archive OK", path.name)
 
     modules = [
         importlib.import_module("data.plugins." + s + ".main")

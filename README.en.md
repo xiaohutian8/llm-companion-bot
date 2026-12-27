@@ -21,6 +21,18 @@ The [demo](demo.py) calls the actual reminder tool with a fictional account, tem
 | 14:02 | A group chat requests the list and is denied access. |
 | 14:25 | The private chat receives the reminder once. A second check 30 seconds later produces no duplicate. |
 
+## Install from ZIP files
+
+Use the [AstrBot file installer](https://docs.astrbot.app/use/plugin.html) to upload each package separately. Install the core first. The full repository download contains three plugins and cannot be imported as one.
+
+1. [companion_core.zip](https://github.com/xiaohutian8/llm-companion-bot/raw/refs/heads/main/downloads/companion_core.zip) includes private reminders, proactive messages, the diary and shared code.
+2. [file_reader.zip](https://github.com/xiaohutian8/llm-companion-bot/raw/refs/heads/main/downloads/file_reader.zip) adds optional document reading.
+3. [video_digest.zip](https://github.com/xiaohutian8/llm-companion-bot/raw/refs/heads/main/downloads/video_digest.zip) adds optional video summaries and requires FFmpeg and ffprobe.
+
+For reminders alone, install just the first ZIP. Continue with steps 4–6 below after using the dashboard. The manual installation instructions cover all three plugins.
+
+To rebuild all three uploads from a clean checkout with Python 3.12+, run `python package_plugins.py`. The script writes to `dist/`. Run `python -m unittest tests.test_package` to compare the contents of the downloadable ZIPs against the source. Neither command needs AstrBot or third-party packages.
+
 ## Install in AstrBot
 
 1. Set up an isolated [AstrBot](https://docs.astrbot.app/) instance. The plugins have been tested against [4.29.4](https://pypi.org/project/astrbot/4.29.4/) and use its session lock.
@@ -32,7 +44,7 @@ python -m pip install -r plugins/companion_core/requirements.txt -r plugins/file
 ```
 
 4. Use the official DeepSeek endpoint `https://api.deepseek.com/v1` for the default and current conversation. Configure the key in AstrBot. Use a compatible model such as `deepseek-flash` for frame analysis. Check any fallback providers in AstrBot before using personal data.
-5. Supply the same `owner_id` and `owner_platform_id` in all three plugins. These are the platform's user ID and the AstrBot platform instance ID. For example, the instance in `demo:FriendMessage:abc` is `demo`. Missing either value disables private features.
+5. Supply the same `owner_id` and `owner_platform_id` in every installed plugin. These are the platform's user ID and the AstrBot platform instance ID. For example, the instance in `demo:FriendMessage:abc` is `demo`. Missing either value disables private features.
 6. Reload the plugins and send the bot a direct message as the configured owner. The optional [sample persona](persona.example.md) is for check-ins and video replies. Set the main chat personality in AstrBot.
 
 ## What to try
@@ -47,4 +59,4 @@ Private files are stored as plaintext under `data/plugin_data/<plugin>/private/`
 
 Before upgrading, back up your data and write down pending reminders. Older files with no reliable owner identity are left in place and are not imported automatically.
 
-Run `python -m unittest discover -v` after installing the dependencies. With AstrBot 4.29.4 installed, `python -m tests.check_sdk` also checks registration and core operations in a temporary instance. Neither check requires a live bot account.
+Run `python -m unittest discover -v` after installing the dependencies. With AstrBot 4.29.4 installed, `python -m tests.check_sdk` also extracts each ZIP with the AstrBot installer and checks registration and core operations in a temporary instance. Neither check requires a live bot account.
