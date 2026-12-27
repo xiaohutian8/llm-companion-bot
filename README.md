@@ -1,12 +1,29 @@
-# 会主动找你聊天的 AI 朋友
+# AstrBot 陪伴机器人 · 私聊提醒、文档阅读和视频摘要
 
-一组基于 [AstrBot 4.29.4](https://pypi.org/project/astrbot/4.29.4/) 和 DeepSeek 的聊天插件。它会在适当的时候问候，在约好的时间提醒你，还能读文档、按需分析视频。私聊日记和群聊分开处理。
+[English](README.en.md)　·　[下载三个插件](https://github.com/xiaohutian8/llm-companion-bot/archive/refs/heads/main.zip)　·　[安装到 AstrBot](#运行)　·　[数据与边界](#数据与边界)
 
-我独立设计、开发和部署了这三个插件。仓库保留通用功能和配置示例，平台账号、聊天记录和个人资料留在本机。
+**“25 分钟后提醒我取快递。”如果中途重启机器人，这件事还记得吗？**
+
+用 Python 3.12 或更高版本，在解压后的仓库根目录运行下面一行。演示用真实的提醒插件、虚拟时钟和模拟聊天平台，几秒内走完一次重启。无需安装 AstrBot、填写密钥或登录聊天账号。
+
+```sh
+python demo.py
+```
+
+| 模拟时间 | 你能在终端里看到什么 |
+| --- | --- |
+| 14:00 | 主人私聊创建提醒，返回时间和编号 |
+| 14:01 | 插件重启，从临时目录读回同一条提醒 |
+| 14:02 | 群里查看提醒列表，插件拒绝展示私聊事项 |
+| 14:25 | 模拟平台收到一条提醒。30 秒后再次检查，没有重复投递 |
+
+[演示源码](demo.py)直接调用提醒工具，跳过模型解析。真实使用时需要机器人在线，平台也要允许主动发消息。
+
+Three AstrBot plugins for private reminders, proactive check-ins, document Q&A and video summaries. [Setup in English →](README.en.md)
 
 ## 用起来是什么样
 
-以下示例使用虚构内容。
+这三个插件基于 [AstrBot 4.29.4](https://pypi.org/project/astrbot/4.29.4/) 和 DeepSeek。我独立设计、开发和部署了它们。仓库只提供通用功能和配置示例。以下对话使用虚构内容。
 
 | 主人私聊 | 插件行为 |
 | --- | --- |
@@ -73,3 +90,7 @@ python -m unittest discover -v
 测试使用临时目录、虚构账号和本地模型替身，不需要真实密钥或聊天账号。覆盖跨平台同名用户、重启、跨午夜作息、到点提醒、文件重名、视频重复提交和任务取消。安装 FFmpeg 与 ffprobe 时，还会在本机生成纯色静音视频测试抽帧、音轨与清理。
 
 如果测试环境已经安装 AstrBot 4.29.4，可再执行 `python -m tests.check_sdk`。它会使用临时运行目录和真实的框架装饰器，检查三个插件能否注册，并验证私聊身份、提醒管理、文档翻页和后台任务退出。它不会连接聊天平台或调用真实模型。
+
+## 相关项目
+
+如果你想在网页上接着聊飞书里的话题，可以试试我的 [飞书 AI 助理](https://github.com/xiaohutian8/ai-assistant-feishu)，同样提供无需密钥的本地演示。
