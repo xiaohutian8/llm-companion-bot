@@ -1,6 +1,6 @@
 name: video_digest
-display_name: 看视频
-desc: 对方发来视频后，抽帧 + 语音转文字 + 多模态模型总结，后台处理完再用人设口吻接着聊
-version: 0.1.0
-author: Junyi Shi
+display_name: 私聊视频摘要
+desc: DeepSeek Flash 抽帧分析与可选本机语音转写，后台任务限时去重
+version: 0.2.0
+author: xiaohutian8
 repo: ""

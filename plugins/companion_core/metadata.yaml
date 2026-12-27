@@ -1,6 +1,6 @@
 name: companion_core
-display_name: 主动聊天与日记记忆
-desc: 主动找主人聊天（随机时间 / 热聊中断 / 自设闹钟）、每日日记长期记忆、跨会话上下文、群聊自主沉默、前缀缓存友好的提示词注入
-version: 0.2.0
-author: Junyi Shi
+display_name: 主动问候与私聊日记
+desc: 主人私聊提醒、跨午夜作息、睡前日记和群聊接话控制
+version: 0.3.0
+author: xiaohutian8
 repo: ""

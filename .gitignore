@@ -1,11 +1,26 @@
-# AstrBot 本体和运行数据（含平台账号、API Key、聊天记录），不要提交
+# 本地服务、插件私有数据与密钥
 astrbot/
 cache/
 data/
+private/
+plugin_data/
 *.db
 *.db-*
 *.log
+*.tmp
 .env
+.env.*
 cmd_config.json
+state.json
+index.json
+diary.md
+watched.md
+persona.md
+profile.md
+secrets.toml
+keys.json
 __pycache__/
+*.py[cod]
 .venv/
+.ruff_cache/
+.pytest_cache/

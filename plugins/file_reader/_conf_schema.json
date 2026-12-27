@@ -1,6 +1,11 @@
 {
   "owner_id": {
-    "description": "只打开这个用户发来的文件，其他人发的只记文件名",
+    "description": "主人在对应平台上的用户 ID。未填写时关闭私人功能。",
+    "type": "string",
+    "default": ""
+  },
+  "owner_platform_id": {
+    "description": "AstrBot 平台实例 ID，取私聊 unified_msg_origin 第一个冒号前的部分。三个插件请填相同的值。",
     "type": "string",
     "default": ""
   }

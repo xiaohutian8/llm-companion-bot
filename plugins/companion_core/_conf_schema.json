@@ -1,27 +1,52 @@
 {
   "owner_id": {
-    "description": "主人的用户 ID（机器人只主动找这个人聊天）",
+    "description": "主人在对应平台上的用户 ID。未填写时关闭私人功能。",
     "type": "string",
     "default": ""
   },
-  "bot_names": {
-    "description": "机器人的名字/昵称，逗号分隔；群里有人提到就算点名",
+  "owner_platform_id": {
+    "description": "AstrBot 平台实例 ID，取私聊 unified_msg_origin 第一个冒号前的部分。三个插件请填相同的值。",
     "type": "string",
-    "default": "小鲸"
+    "default": ""
   },
   "timezone": {
-    "description": "时区，决定作息和日记日期",
+    "description": "时区。Windows 请安装 tzdata。",
     "type": "string",
     "default": "Asia/Shanghai"
   },
+  "bot_names": {
+    "description": "群内点名唤醒使用的昵称，用逗号分隔。",
+    "type": "string",
+    "default": "小鲸"
+  },
   "sleep_at": {
-    "description": "几点“睡觉”（这段时间不主动发消息，只响应自己定的闹钟），HH:MM",
+    "description": "入睡时间，使用 24 小时制 HH:MM。",
     "type": "string",
     "default": "03:00"
   },
   "wake_at": {
-    "description": "几点“起床”，HH:MM",
+    "description": "起床时间，支持跨午夜。",
     "type": "string",
     "default": "11:00"
+  },
+  "proactive": {
+    "description": "启用日常问候和热聊结束后的单次跟进。明确设置的提醒独立生效。",
+    "type": "bool",
+    "default": true
+  },
+  "diary_enabled": {
+    "description": "把近期主人私聊和同一私聊的视频摘要整理成日记，供该私聊回忆。",
+    "type": "bool",
+    "default": true
+  },
+  "group_free_talk": {
+    "description": "群内未被点名时也允许模型判断是否接话。每群每 10 分钟最多触发 10 次。",
+    "type": "bool",
+    "default": false
+  },
+  "use_profile": {
+    "description": "在私聊问候中使用本机 astrbot_plugin_memory 的主人画像。仅在确认画像归属后开启。",
+    "type": "bool",
+    "default": false
   }
 }

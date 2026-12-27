@@ -1,7 +1,27 @@
 {
-  "ffmpeg_dir": {
-    "description": "ffmpeg/ffprobe 所在文件夹；留空则用 PATH 里的",
+  "owner_id": {
+    "description": "主人在对应平台上的用户 ID。未填写时关闭私人功能。",
     "type": "string",
     "default": ""
+  },
+  "owner_platform_id": {
+    "description": "AstrBot 平台实例 ID，取私聊 unified_msg_origin 第一个冒号前的部分。三个插件请填相同的值。",
+    "type": "string",
+    "default": ""
+  },
+  "timezone": {
+    "description": "时区。Windows 请安装 tzdata。",
+    "type": "string",
+    "default": "Asia/Shanghai"
+  },
+  "ffmpeg_dir": {
+    "description": "本机 ffmpeg 和 ffprobe 所在目录，留空时从 PATH 查找。",
+    "type": "string",
+    "default": ""
+  },
+  "local_audio": {
+    "description": "仅使用 AstrBot 的本机 Whisper 转写前 3 分钟。其他语音服务会被跳过。",
+    "type": "bool",
+    "default": false
   }
 }
