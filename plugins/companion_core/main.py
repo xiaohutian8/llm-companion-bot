@@ -5,6 +5,7 @@ import datetime as dt
 import difflib
 import random
 import re
+import uuid
 from collections import OrderedDict
 from contextlib import suppress
 from pathlib import Path
@@ -13,6 +14,7 @@ import astrbot.api.message_components as Comp
 from astrbot.api import AstrBotConfig, logger
 from astrbot.api.event import AstrMessageEvent, filter
 from astrbot.api.star import Context, Star, StarTools, register
+from astrbot.core.star.filter.command import GreedyStr
 
 from .common import (
     DENIED,
@@ -46,7 +48,32 @@ def stamp(value):
 
 
 def alarm_id(item):
+    # Old state had no ID field. Retain its original ticket even after the first edit.
+    ticket = item.get("id")
+    if isinstance(ticket, str) and re.fullmatch(r"[0-9a-f]{8}", ticket):
+        return ticket
     return digest(item["at"], item["note"])[:8]
+
+
+def reminder_time(value, now, *, allow_clock=True):
+    if re.fullmatch(r"[0-9]{1,4}", value) and 5 <= int(value) <= 1440:
+        return dt.datetime.fromtimestamp(now.timestamp() + int(value) * 60, tz=now.tzinfo)
+    if not allow_clock:
+        raise ValueError("请指定 5 到 1440 之间的整数分钟数。")
+    match = re.fullmatch(r"([01]?[0-9]|2[0-3])[:：]([0-5][0-9])", value)
+    if not match:
+        raise ValueError("请填 5 到 1440 之间的整数分钟数，或写时刻，例如 18:30。")
+    time = dt.time(int(match[1]), int(match[2]))
+    for day in (now.date(), now.date() + dt.timedelta(days=1)):
+        local = dt.datetime.combine(day, time, now.tzinfo)
+        # Resolve repeated local times in order. Never silently move a skipped hour.
+        for fold in (0, 1):
+            candidate = dt.datetime.fromtimestamp(local.replace(fold=fold).timestamp(), now.tzinfo)
+            if candidate == local and candidate.timestamp() > now.timestamp():
+                return candidate
+        if local > now:
+            break
+    raise ValueError("这个时刻在当前时区不存在，请换一个时间。")
 
 
 def recent(history, n=30):
@@ -71,7 +98,7 @@ def recent(history, n=30):
     return out[::-1]
 
 
-@register("companion_core", "xiaohutian8", "主动问候、私聊日记与提醒", "0.3.0")
+@register("companion_core", "xiaohutian8", "主动问候、私聊日记与提醒", "0.4.0")
 class CompanionCore(Star):
     def __init__(self, context: Context, config: AstrBotConfig):
         super().__init__(context)
@@ -168,9 +195,9 @@ class CompanionCore(Star):
             try:
                 self._bind(event.unified_msg_origin)
                 now = self._now()
-                self.owner_times = [t for t in self.owner_times if now - 30 * MINUTE <= t <= now][
-                    -19:
-                ] + [now]
+                self.owner_times = [t for t in self.owner_times if now - 30 * MINUTE <= t <= now][-19:] + [
+                    now
+                ]
                 self.state["owner_last"] = now.isoformat()
                 self.state["quiet_wait_min"] = random.randint(25, 70)
                 self._save()
@@ -225,31 +252,81 @@ class CompanionCore(Star):
         """
         if not self.owner.private(event) or event.unified_msg_origin != self.umo:
             return DENIED
-        if (
-            isinstance(minutes, bool)
-            or not re.fullmatch(r"\d{1,4}", str(minutes))
-            or not 5 <= int(minutes) <= 1440
-        ):
-            return "请指定 5 到 1440 之间的整数分钟数。"
+        return self._save_reminder(str(minutes), note, allow_clock=False)
+
+    def _save_reminder(self, value, note, *, previous=None, allow_clock=True):
+        try:
+            at = reminder_time(value, self._now(), allow_clock=allow_clock)
+        except ValueError as error:
+            return str(error)
         note = " ".join(note.split()) if isinstance(note, str) else ""
         if not 1 <= len(note) <= 100:
             return "请给出 1 到 100 字的提醒事项。"
-        now = self._now()
-        at = dt.datetime.fromtimestamp(now.timestamp() + int(minutes) * 60, tz=self.tz)
         alarms = self.state.setdefault("reminders", [])
         for item in alarms:
-            old = stamp(item.get("at")) if isinstance(item, dict) else None
-            if old and abs((old - at).total_seconds()) < 60 and item.get("note") == note:
-                return "这个提醒已经设好了。"
-        if len(alarms) >= 20:
-            return "已有 20 条待办提醒，请稍后再试。"
-        alarms.append({"at": at.isoformat(), "note": note})
+            if item is previous or item["note"] != note:
+                continue
+            if abs(dt.datetime.fromisoformat(item["at"]).timestamp() - at.timestamp()) < 60:
+                return f"这个提醒已经设好了。编号 {alarm_id(item)}"
+        if previous is None:
+            if len(alarms) >= 20:
+                return "已有 20 条待办提醒，请稍后再试。"
+            used = {alarm_id(a) for a in alarms}
+            code = uuid.uuid4().hex[:8]
+            while code in used:
+                code = uuid.uuid4().hex[:8]
+            self.state["reminders"] = [*alarms, {"id": code, "at": at.isoformat(), "note": note}]
+        else:
+            code = alarm_id(previous)
+            updated = dict(previous, at=at.isoformat(), id=code)
+            self.state["reminders"] = [updated if a is previous else a for a in alarms]
         try:
             self._save()
         except OSError:
-            alarms.pop()
+            self.state["reminders"] = alarms
+            if previous is not None:
+                return "保存失败，原提醒时间未变。"
             return "本机暂时无法保存，未设置提醒。"
-        return f"已设置提醒，预计在 {at:%m-%d %H:%M} 提醒你。编号 {alarm_id(alarms[-1])}"
+        action = "已改好提醒" if previous is not None else "已设置提醒"
+        return f"{action}，预计在 {at:%m-%d %H:%M %Z} 提醒你。编号 {code}"
+
+    @filter.command("提醒")
+    async def create_reminder(self, event: AstrMessageEvent, args: GreedyStr):
+        """例如 /提醒 25 取快递 或 /提醒 18:30 取快递。"""
+        if not self.owner.private(event):
+            yield event.plain_result(DENIED)
+            return
+        if not self.umo:
+            await self.on_any(event)
+        if event.unified_msg_origin != self.umo:
+            yield event.plain_result(DENIED)
+            return
+        parts = args.split(maxsplit=1)
+        if len(parts) != 2:
+            yield event.plain_result("用法：/提醒 25 取快递 或 /提醒 18:30 取快递")
+            return
+        yield event.plain_result(self._save_reminder(*parts))
+
+    @filter.command("改提醒")
+    async def move_reminder(self, event: AstrMessageEvent, args: GreedyStr):
+        """按编号改到指定时刻，或从现在起重新计时。"""
+        if not self.owner.private(event) or event.unified_msg_origin != self.umo:
+            yield event.plain_result(DENIED)
+            return
+        parts = args.lower().split()
+        if len(parts) != 2:
+            yield event.plain_result("用法：/改提醒 编号 18:30 或 /改提醒 编号 25")
+            return
+        code, value = parts
+        matches = [a for a in self.state.get("reminders", []) if alarm_id(a) == code]
+        if len(matches) != 1:
+            yield event.plain_result("未找到唯一的提醒，请先用 /提醒列表 核对完整编号。")
+            return
+        if code in self._inflight:
+            yield event.plain_result("这条提醒正在发送，暂时无法修改。")
+            return
+        item = matches[0]
+        yield event.plain_result(self._save_reminder(value, item["note"], previous=item))
 
     @filter.command("提醒列表")
     async def list_reminders(self, event: AstrMessageEvent):
@@ -259,13 +336,15 @@ class CompanionCore(Star):
             return
         alarms = self.state.get("reminders", [])
         if not alarms:
-            yield event.plain_result("当前没有待办提醒。")
+            yield event.plain_result("当前没有待办提醒。输入 /提醒 25 取快递 试试。")
             return
         lines = []
-        for item in sorted(alarms, key=lambda a: a["at"]):
+        for item in sorted(alarms, key=lambda a: dt.datetime.fromisoformat(a["at"]).timestamp()):
             when = dt.datetime.fromisoformat(item["at"]).astimezone(self.tz)
             lines.append(f"{alarm_id(item)}　{when:%m-%d %H:%M}　{item['note']}")
-        yield event.plain_result("\n".join(lines) + "\n输入 /取消提醒 编号 可取消对应提醒。")
+        yield event.plain_result(
+            "\n".join(lines) + "\n改时间用 /改提醒 编号 18:30 或 /改提醒 编号 25，取消用 /取消提醒 编号。"
+        )
 
     @filter.command("取消提醒")
     async def cancel_reminder(self, event: AstrMessageEvent, code: str = ""):

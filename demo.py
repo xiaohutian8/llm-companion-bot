@@ -36,10 +36,10 @@ async def scenario() -> None:
     try:
         first._now = lambda: now
         await first.on_any(owner)
-        answer = await first.remind_me(owner, 25, note)
-        print("14:00  主人私聊  25 分钟后提醒我去取快递")
+        answer = await anext(first.create_reminder(owner, f"20 {note}"))
+        print("14:00  主人私聊  /提醒 20 去取快递")
         print("       插件回复 ", answer)
-        check("14:25" in answer, "提醒未正确创建")
+        check("14:20" in answer, "提醒未正确创建")
         before = [line async for line in first.list_reminders(owner)]
     finally:
         await first.terminate()
@@ -54,6 +54,11 @@ async def scenario() -> None:
         group = [line async for line in bot.list_reminders(Event(GROUP))]
         check(group == [common.DENIED], "群聊不应读取私聊提醒")
         print("14:02  群聊查列表", group[0])
+        bot._now = lambda: now + dt.timedelta(minutes=3)
+        code = restored[0].split()[0]
+        moved = await anext(bot.move_reminder(owner, f"{code} 14:25"))
+        check(code in moved and "14:25" in moved, "改期失败")
+        print("14:03  修改时间 ", moved)
         await bot._remind(now + dt.timedelta(minutes=24))
         check(not platform.sent, "提前投递了提醒")
         due = now + dt.timedelta(minutes=25)

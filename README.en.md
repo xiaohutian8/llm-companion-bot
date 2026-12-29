@@ -12,13 +12,14 @@ From a complete checkout, run the following command with Python 3.12 or newer. Y
 python demo.py
 ```
 
-The [demo](demo.py) calls the actual reminder tool with a fictional account, temporary storage, a simulated clock and an in-memory chat platform. It skips natural-language parsing and makes no model requests.
+The [demo](demo.py) runs the create and reschedule commands with a fictional account, temporary storage, a simulated clock and an in-memory chat platform. It skips natural-language parsing and makes no model requests.
 
 | Simulated time | What the demo checks |
 | --- | --- |
-| 14:00 | A reminder to pick up a parcel is created for 14:25. |
+| 14:00 | A reminder to pick up a parcel is created for 14:20. |
 | 14:01 | A new plugin instance reads the same reminder ID from disk. |
 | 14:02 | A group chat requests the list and is denied access. |
+| 14:03 | Rescheduling to 14:25 preserves the original ID. |
 | 14:25 | The private chat receives the reminder once. A second check 30 seconds later produces no duplicate. |
 
 ## Install from ZIP files
@@ -49,7 +50,7 @@ python -m pip install -r plugins/companion_core/requirements.txt -r plugins/file
 
 ## What to try
 
-- **Reminders.** Send `25 分钟后提醒我去取快递` to ask for a reminder in 25 minutes. Use `/提醒列表` to list pending items and `/取消提醒 <id>` to cancel one. Delivery needs a running bot and a platform that accepts proactive messages. Turn off `proactive` to silence check-ins and `diary_enabled` to disable diary generation and retrieval.
+- **Reminders.** In the owner DM, use `/提醒 25 取快递` to set a reminder in 25 minutes (5–1440), or `/提醒 18:30 取快递` for the next 18:30 in the configured time zone. `/改提醒 <id> 19:00` moves it without changing the eight-character ID. `/改提醒 <id> 30` counts from now. Both commands work without an LLM. Use `/提醒列表` to list pending items and `/取消提醒 <id>` to cancel one. Delivery needs a running bot and a platform that accepts proactive messages. Turn off `proactive` to silence check-ins and `diary_enabled` to disable diary generation and retrieval.
 - **Documents.** Upload two different files with the same name. The reader distinguishes versions by content and lets you request pages by ID. Files are parsed locally. Scanned PDFs may have no extractable text.
 - **Video.** Install FFmpeg and ffprobe on PATH or set `ffmpeg_dir`. Ask about a video received within the past 15 minutes. The plugin samples up to eight frames, so brief events may be missed. Optional local Whisper transcription covers up to the first three minutes when `local_audio` is enabled.
 

@@ -179,6 +179,7 @@ def load_plugins():
             "astrbot.core",
             "astrbot.core.utils",
             "astrbot.core.utils.session_lock",
+            "astrbot.core.star.filter.command",
         )
     }
     api = modules["astrbot.api"]
@@ -208,6 +209,7 @@ def load_plugins():
         ),
     )
     modules["astrbot.core.utils.session_lock"].__dict__["session_lock_manager"] = Obj(acquire_lock=lock)
+    modules["astrbot.core.star.filter.command"].__dict__["GreedyStr"] = str
     with patch.dict(sys.modules, modules):
         return (
             Tools,

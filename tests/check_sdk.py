@@ -30,6 +30,7 @@ def verify(home):
     import astrbot.api.message_components as Comp
     from astrbot.core.platform.message_session import MessageSession
     from astrbot.core.star import star_map
+    from astrbot.core.star.filter.command import CommandFilter
     from astrbot.core.star.star_manager import PluginManager
     from astrbot.core.star.updater import _PluginUpdater
 
@@ -55,6 +56,9 @@ def verify(home):
         message_str = "test"
         unified_msg_origin = "local:FriendMessage:tester"
         is_at_or_wake_command = False
+
+        def get_message_str(self):
+            return self.message_str
 
         def get_group_id(self):
             return ""
@@ -104,6 +108,23 @@ def verify(home):
         row = await anext(c.list_reminders(event))
         assert "测试提醒" in row
         assert "已取消" in (await anext(c.cancel_reminder(event, row.split()[0])))
+
+        async def command(name, handler, args):
+            md = types.SimpleNamespace(handler=handler)
+            parser = CommandFilter(name, handler_md=md)
+            event.is_at_or_wake_command = True
+            event.message_str = name + " " + args
+            assert parser.filter(event, {})
+            return await anext(handler(c, event, **event.get_extra("parsed_params")))
+
+        created = await command("提醒", type(c).create_reminder, "25 TOPIK 第三课")
+        code = created.split()[-1]
+        assert "TOPIK 第三课" in await anext(c.list_reminders(event))
+        moved = await command("改提醒", type(c).move_reminder, f"{code} 18:30")
+        assert "18:30" in moved and code in moved
+        assert "已取消" in await anext(c.cancel_reminder(event, code))
+        event.is_at_or_wake_command = False
+        event.message_str = "test"
         await f.on_file(event)
         assert "测试文档" in await f.read_file(event, "doc")
         assert "15" in await v.watch_video(event)
